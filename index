@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pairings — Golf Tournament Team Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ---------- */
+:root{
+  --ink:#12291d;          /* deep pine — text */
+  --ink-soft:#5a6b60;     /* muted green-grey */
+  --ink-faint:#8b988f;
+  --canvas:#f4f6f2;       /* cool card-room paper */
+  --card:#ffffff;
+  --line:#e2e8e0;
+  --line-strong:#c9d3c9;
+  --fairway:#187a48;      /* primary green */
+  --fairway-deep:#0f5a34;
+  --fairway-tint:#e8f3ec;
+  --flag:#cf4636;         /* flag red — warnings / remove */
+  --flag-tint:#fbeae7;
+  --shadow-sm:0 1px 2px rgba(18,41,29,.06);
+  --shadow-md:0 6px 20px -6px rgba(18,41,29,.14);
+  --r-sm:8px;
+  --r-md:12px;
+  --r-lg:16px;
+  --font-display:"Bricolage Grotesque",system-ui,sans-serif;
+  --font-body:"Instrument Sans",system-ui,-apple-system,sans-serif;
+  --font-mono:"Spline Sans Mono",ui-monospace,"SF Mono",monospace;
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%}
+body{
+  min-height:100%;
+  font-family:var(--font-body);
+  font-size:15px;
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgba(24,122,72,.07), transparent 60%),
+    var(--canvas);
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fairway);outline-offset:2px;border-radius:4px}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+  padding:14px 28px;
+  background:rgba(255,255,255,.86);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px;margin-right:4px}
+.brand-mark{
+  width:38px;height:38px;flex:none;border-radius:10px;
+  background:linear-gradient(160deg,var(--fairway) 0%,var(--fairway-deep) 100%);
+  display:grid;place-items:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25), var(--shadow-sm);
+}
+.brand-mark svg{display:block}
+.brand h1{
+  font-family:var(--font-display);
+  font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.1;
+}
+.brand small{
+  display:block;font-family:var(--font-body);
+  font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-faint);margin-top:2px;
+}
+.topstats{
+  display:flex;align-items:center;gap:8px;
+  color:var(--ink-soft);font-size:13.5px;font-weight:500;
+}
+.topstats b{font-family:var(--font-mono);font-weight:600;color:var(--ink)}
+.topstats .dot{color:var(--line-strong)}
+.actions{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
+
+/* ---------- Buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;border-radius:var(--r-sm);
+  font-size:13.5px;font-weight:600;line-height:1;
+  border:1px solid transparent;
+  transition:background .15s,border-color .15s,box-shadow .15s,transform .05s;
+}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn-primary{background:var(--fairway);color:#fff;box-shadow:var(--shadow-sm)}
+.btn-primary:hover{background:var(--fairway-deep)}
+.btn-secondary{background:var(--card);border-color:var(--line-strong);color:var(--ink)}
+.btn-secondary:hover{border-color:var(--ink-faint);box-shadow:var(--shadow-sm)}
+.btn-ghost{color:var(--ink-soft);padding:8px 10px}
+.btn-ghost:hover{color:var(--flag);background:var(--flag-tint)}
+
+/* ---------- Add-player popover ---------- */
+.popover{
+  position:absolute;top:calc(100% + 10px);right:0;z-index:50;
+  width:280px;padding:16px;
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-md);box-shadow:var(--shadow-md);
+  display:none;
+}
+.popover.open{display:block}
+.popover label{
+  display:block;font-size:11.5px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-soft);margin:0 0 5px;
+}
+.popover .row{margin-bottom:12px}
+.popover input{
+  width:100%;padding:9px 11px;
+  border:1px solid var(--line-strong);border-radius:var(--r-sm);
+  background:#fcfdfc;font-size:14px;
+}
+.popover input:focus{outline:2px solid var(--fairway);outline-offset:0;border-color:var(--fairway)}
+.popover .hint{font-size:12px;color:var(--ink-faint);margin-top:5px}
+.popover .btn{width:100%;justify-content:center}
+.field-error{border-color:var(--flag)!important}
+
+/* ---------- Layout ---------- */
+.layout{
+  display:grid;grid-template-columns:308px 1fr;gap:24px;
+  max-width:1440px;margin:0 auto;padding:24px 28px 80px;
+  align-items:start;
+}
+
+/* ---------- Field panel (left) ---------- */
+.panel{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-sm);
+  position:sticky;top:82px;
+  display:flex;flex-direction:column;
+  max-height:calc(100vh - 110px);
+  transition:border-color .15s, box-shadow .15s;
+}
+.panel-head{
+  padding:16px 18px 12px;border-bottom:1px solid var(--line);
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+}
+.panel-head h2{
+  font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:-.01em;
+}
+.panel-head .count{
+  font-family:var(--font-mono);font-size:12.5px;font-weight:600;
+  color:var(--fairway);background:var(--fairway-tint);
+  padding:3px 8px;border-radius:99px;
+}
+.panel-sub{
+  padding:8px 18px;font-size:11.5px;font-weight:600;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-faint);
+  display:flex;justify-content:space-between;
+  border-bottom:1px solid var(--line);
+}
+.roster{overflow-y:auto;padding:8px;flex:1}
+.roster-empty{
+  padding:28px 18px;text-align:center;color:var(--ink-faint);font-size:13.5px;line-height:1.5;
+}
+.panel.drag-over{border-color:var(--fairway);box-shadow:0 0 0 3px var(--fairway-tint),var(--shadow-md)}
+
+/* ---------- Player rows ---------- */
+.player{
+  display:flex;align-items:center;gap:9px;
+  padding:9px 10px;border-radius:var(--r-sm);
+  cursor:grab;-webkit-user-select:none;user-select:none;
+  border:1px solid transparent;
+  transition:background .12s,border-color .12s,box-shadow .12s,opacity .12s;
+}
+.roster .player{margin-bottom:2px}
+.player:hover{background:#f7faf7;border-color:var(--line)}
+.player.dragging{opacity:.35}
+.player.selected{
+  background:var(--fairway-tint);border-color:var(--fairway);
+  box-shadow:0 0 0 1px var(--fairway);
+}
+.player:active{cursor:grabbing}
+.grip{flex:none;color:var(--line-strong);display:grid;place-items:center}
+.player:hover .grip{color:var(--ink-faint)}
+.pname{
+  flex:1;min-width:0;font-weight:500;font-size:14px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hcp{
+  flex:none;font-family:var(--font-mono);font-size:13px;font-weight:600;
+  color:var(--ink-soft);
+  min-width:44px;text-align:right;font-variant-numeric:tabular-nums;
+}
+.hcp.plus{color:var(--fairway)}
+.icon-btn{
+  flex:none;width:24px;height:24px;border-radius:6px;
+  display:grid;place-items:center;color:var(--ink-faint);
+  opacity:.45;transition:opacity .12s,background .12s,color .12s;
+}
+.player:hover .icon-btn,.player:focus-within .icon-btn{opacity:1}
+.icon-btn:hover{background:var(--flag-tint);color:var(--flag)}
+.icon-btn.return:hover{background:var(--fairway-tint);color:var(--fairway)}
+
+/* ---------- Team member tiles ---------- */
+.player.tile{
+  position:relative;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:10px;
+  box-shadow:var(--shadow-sm);
+  padding:9px 10px;
+}
+.player.tile:hover{background:#fff;border-color:var(--line-strong);box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.avatar{
+  flex:none;width:28px;height:28px;border-radius:9px;
+  background:linear-gradient(160deg,var(--fairway-tint),#ddefe5);
+  color:var(--fairway-deep);
+  display:grid;place-items:center;
+  font-size:11px;font-weight:700;letter-spacing:.02em;
+}
+.player.tile.swap-target{
+  border-color:var(--fairway);
+  box-shadow:0 0 0 2px var(--fairway),var(--shadow-md);
+  background:var(--fairway-tint);
+}
+.player.tile.swap-target .hcp,
+.player.tile.swap-target .icon-btn{visibility:hidden}
+.player.tile.swap-target::after{
+  content:"⇄ Switch";
+  position:absolute;right:9px;top:50%;transform:translateY(-50%);
+  background:var(--fairway);color:#fff;
+  font-size:10.5px;font-weight:600;letter-spacing:.03em;
+  padding:4px 9px;border-radius:99px;
+}
+/* while hovering a specific player for a switch, quiet the add-to-slot highlight */
+.team.drag-over:has(.swap-target) .slot-empty{
+  border-color:var(--line-strong);background:transparent;color:var(--ink-faint);
+}
+
+/* ---------- Teams grid (right) ---------- */
+.teams-head{
+  display:flex;align-items:baseline;justify-content:space-between;
+  margin:2px 2px 14px;
+}
+.teams-head h2{
+  font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:-.01em;
+}
+.teams-head span{font-size:13px;color:var(--ink-faint)}
+.teams{
+  display:grid;gap:18px;
+  grid-template-columns:repeat(auto-fill,minmax(258px,1fr));
+}
+.teams-empty{
+  grid-column:1/-1;padding:56px 24px;text-align:center;
+  border:1.5px dashed var(--line-strong);border-radius:var(--r-lg);
+  color:var(--ink-faint);font-size:14px;line-height:1.6;
+}
+
+/* ---------- Team card ---------- */
+.team{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-sm);
+  display:flex;flex-direction:column;overflow:hidden;
+  transition:border-color .15s,box-shadow .15s,transform .15s;
+}
+.team:hover{box-shadow:var(--shadow-md)}
+.team.drag-over{border-color:var(--fairway);box-shadow:0 0 0 3px var(--fairway-tint),var(--shadow-md)}
+.team.reject{border-color:var(--flag);box-shadow:0 0 0 3px var(--flag-tint)}
+.team-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 16px 11px;border-bottom:1px solid var(--line);
+}
+.team-head h3{
+  font-family:var(--font-display);font-size:15px;font-weight:700;letter-spacing:-.01em;
+}
+.fill{
+  font-family:var(--font-mono);font-size:12px;font-weight:600;
+  color:var(--ink-faint);
+  padding:2px 8px;border:1px solid var(--line);border-radius:99px;
+}
+.fill.full{color:var(--fairway);border-color:var(--fairway-tint);background:var(--fairway-tint)}
+.slots{padding:8px;flex:1;display:flex;flex-direction:column;gap:6px}
+.slot-empty{
+  height:48px;border:1.5px dashed var(--line-strong);border-radius:10px;
+  display:grid;place-items:center;
+  font-size:12.5px;color:var(--ink-faint);
+  transition:border-color .15s,background .15s,color .15s;
+}
+.team.drag-over .slot-empty,
+.team.can-place .slot-empty{
+  border-color:var(--fairway);background:var(--fairway-tint);color:var(--fairway);
+}
+/* Scorecard total — the double rule */
+.team-total{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 16px;
+  border-top:3px double var(--ink);
+  background:#fbfcfa;
+}
+.team-total span{
+  font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-soft);
+}
+.team-total b{
+  font-family:var(--font-mono);font-size:19px;font-weight:600;
+  font-variant-numeric:tabular-nums;letter-spacing:-.01em;
+}
+.team-total b.plus{color:var(--fairway)}
+
+/* ---------- Toast & place hint ---------- */
+.toast{
+  position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(8px);
+  z-index:80;padding:10px 16px;border-radius:10px;
+  background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;
+  box-shadow:var(--shadow-md);opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;
+  max-width:min(92vw,420px);text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.placebar{
+  position:fixed;left:50%;bottom:20px;transform:translateX(-50%);
+  z-index:70;display:none;align-items:center;gap:10px;
+  padding:9px 10px 9px 16px;border-radius:99px;
+  background:var(--card);border:1px solid var(--fairway);
+  box-shadow:var(--shadow-md);font-size:13.5px;font-weight:500;
+}
+.placebar.show{display:flex}
+.placebar b{color:var(--fairway)}
+.placebar button{
+  width:26px;height:26px;border-radius:99px;display:grid;place-items:center;
+  background:var(--canvas);color:var(--ink-soft);
+}
+.placebar button:hover{background:var(--flag-tint);color:var(--flag)}
+
+/* ---------- Motion & responsive ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .team.reject{animation:shake .3s}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-5px)}
+    75%{transform:translateX(5px)}
+  }
+  .player,.team{animation:rise .18s ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr;padding:16px 16px 90px}
+  .panel{position:static;max-height:340px}
+  .topbar{padding:12px 16px;gap:12px}
+  .topstats{width:100%;order:3}
+  .icon-btn{opacity:1}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M6.5 17.5V3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M6.5 3.4L14.6 6.1L6.5 8.8Z" fill="#fff"/>
+        <ellipse cx="10.4" cy="17.2" rx="4.6" ry="1.4" fill="rgba(255,255,255,.4)"/>
+      </svg>
+    </div>
+    <h1>Pairings<small>Tournament team builder</small></h1>
+  </div>
+
+  <div class="topstats" id="topstats" aria-live="polite"></div>
+
+  <div class="actions">
+    <button class="btn btn-secondary" id="undoBtn" title="Undo last team change (Ctrl+Z)" disabled>
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M4 2.5L1.5 5L4 7.5M1.5 5H8a3.5 3.5 0 010 7H5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Undo
+    </button>
+    <button class="btn btn-secondary" id="autoBtn" title="Snake-draft the whole field by handicap">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 4h9M10 4l-2.5-2.5M10 4L7.5 6.5M13 10H4m0 0l2.5-2.5M4 10l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Auto-balance
+    </button>
+    <button class="btn btn-ghost" id="clearBtn">Clear teams</button>
+    <button class="btn btn-primary" id="addToggle" aria-expanded="false" aria-controls="addPopover">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Add player
+    </button>
+
+    <div class="popover" id="addPopover" role="dialog" aria-label="Add a player">
+      <div class="row">
+        <label for="npName">Player name</label>
+        <input id="npName" type="text" placeholder="e.g. Jordan Ellis" autocomplete="off">
+      </div>
+      <div class="row">
+        <label for="npHcp">Handicap index</label>
+        <input id="npHcp" type="number" step="0.1" min="-10" max="54" placeholder="e.g. 12.4">
+        <div class="hint">Enter plus handicaps as negative — –1.6 shows as +1.6.</div>
+      </div>
+      <button class="btn btn-primary" id="addConfirm">Add to field</button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- Left: the field -->
+  <aside class="panel" id="fieldPanel" aria-label="Unassigned players">
+    <div class="panel-head">
+      <h2>The field</h2>
+      <span class="count" id="fieldCount">0</span>
+    </div>
+    <div class="panel-sub"><span>Player</span><span>HCP · best → worst</span></div>
+    <div class="roster" id="roster" role="list"></div>
+  </aside>
+
+  <!-- Right: teams -->
+  <section aria-label="Teams">
+    <div class="teams-head">
+      <h2 id="teamsTitle">Teams</h2>
+      <span>Drag onto a card to place · drop onto a player to switch them · tapping works too</span>
+    </div>
+    <div class="teams" id="teams"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="placebar" id="placebar">
+  <span>Placing <b id="placeName"></b> — tap a team, or tap the field to unassign</span>
+  <button id="placeCancel" title="Cancel" aria-label="Cancel placing">
+    <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1.5 1.5l8 8m0-8l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </button>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------------- State ---------------- */
+const TEAM_SIZE = 4;
+let uid = 0;
+const P = (name, hcp) => ({ id: "p" + (++uid), name, hcp, team: null });
+
+const state = {
+  players: [
+    P("Marcus Webb", -1.6), P("Danny Ortiz", 2.3),  P("Sarah Kimball", 4.1),
+    P("Tom Brennan", 5.8),  P("Jack Doyle", 7.2),   P("Priya Nair", 8.4),
+    P("Chris Fontaine", 9.9), P("Alan Whitfield", 11.3), P("Nina Alvarez", 12.6),
+    P("Ray Kowalski", 13.8), P("Beth Marino", 15.2), P("Hank Sowell", 16.5),
+    P("Owen Petty", 18.0),  P("Gail Turner", 19.4), P("Bud Lassiter", 21.7),
+    P("Mo Franklin", 24.0)
+  ],
+  selectedId: null
+};
+
+/* Undo: snapshot players (with team assignments) before every mutation. */
+const undoStack = [];
+const MAX_UNDO = 50;
+let dragId = null;               /* id of the player currently being dragged */
+
+function snapshot() {
+  undoStack.push(JSON.stringify(state.players));
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+}
+function undo() {
+  if (!undoStack.length) return;
+  state.players = JSON.parse(undoStack.pop());
+  clearSelection();
+  render();
+}
+
+/* ---------------- Helpers ---------------- */
+const $  = (sel) => document.querySelector(sel);
+const esc = (s) => s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+const teamCount   = () => state.players.length ? Math.ceil(state.players.length / TEAM_SIZE) : 0;
+const byId        = (id) => state.players.find(p => p.id === id);
+const membersOf   = (t) => state.players.filter(p => p.team === t)
+                                        .sort((a, b) => a.hcp - b.hcp);
+const unassigned  = () => state.players.filter(p => p.team === null)
+                                        .sort((a, b) => a.hcp - b.hcp);
+
+/* Golf convention: a plus handicap (better than scratch) displays as "+1.6". */
+const fmtHcp = (h) => (h < 0 ? "+" : "") + Math.abs(h).toFixed(1);
+
+let toastTimer;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+/* Drop any player whose team index no longer exists (field shrank). */
+function reconcileTeams() {
+  const n = teamCount();
+  state.players.forEach(p => { if (p.team !== null && p.team >= n) p.team = null; });
+}
+
+/* ---------------- Actions ---------------- */
+function assign(playerId, teamIdx) {
+  const p = byId(playerId);
+  if (!p || p.team === teamIdx) return;
+  if (membersOf(teamIdx).length >= TEAM_SIZE) {
+    rejectTeam(teamIdx);
+    toast(`Team ${teamIdx + 1} is full — move a player out, or drop onto a player to switch.`);
+    return;
+  }
+  snapshot();
+  p.team = teamIdx;
+  clearSelection();
+  render();
+}
+
+/* Exchange two players' assignments (field counts as a "team" of null). */
+function swapPlayers(idA, idB) {
+  const a = byId(idA), b = byId(idB);
+  if (!a || !b || a.id === b.id || a.team === b.team) return;
+  snapshot();
+  const t = a.team;
+  a.team = b.team;
+  b.team = t;
+  clearSelection();
+  render();
+  toast(`Switched ${a.name} and ${b.name}.`);
+}
+
+function unassign(playerId) {
+  const p = byId(playerId);
+  if (!p || p.team === null) { clearSelection(); render(); return; }
+  snapshot();
+  p.team = null;
+  clearSelection();
+  render();
+}
+
+function removePlayer(playerId) {
+  const p = byId(playerId);
+  if (!p) return;
+  snapshot();
+  state.players = state.players.filter(x => x.id !== playerId);
+  if (state.selectedId === playerId) state.selectedId = null;
+  reconcileTeams();
+  render();
+  toast(`${p.name} removed — Undo brings them back.`);
+}
+
+function addPlayer(name, hcp) {
+  snapshot();
+  state.players.push(P(name, hcp));
+  reconcileTeams();
+  render();
+}
+
+/* Snake draft: 1→N, then N→1, so low and high handicaps spread evenly. */
+function autoBalance() {
+  const n = teamCount();
+  if (!n) return;
+  snapshot();
+  const order = [...state.players].sort((a, b) => a.hcp - b.hcp);
+  order.forEach((p, i) => {
+    const row = Math.floor(i / n);
+    const col = i % n;
+    p.team = row % 2 === 0 ? col : n - 1 - col;
+  });
+  clearSelection();
+  render();
+  toast("Field balanced with a snake draft.");
+}
+
+function clearTeams() {
+  if (!state.players.some(p => p.team !== null)) return;
+  snapshot();
+  state.players.forEach(p => p.team = null);
+  clearSelection();
+  render();
+}
+
+function rejectTeam(teamIdx) {
+  const card = document.querySelector(`.team[data-team="${teamIdx}"]`);
+  if (!card) return;
+  card.classList.remove("reject");
+  void card.offsetWidth;            /* restart animation */
+  card.classList.add("reject");
+  setTimeout(() => card.classList.remove("reject"), 350);
+}
+
+/* ---------------- Tap-to-place selection ---------------- */
+function selectPlayer(id) {
+  state.selectedId = state.selectedId === id ? null : id;
+  syncSelectionUI();
+}
+function clearSelection() {
+  state.selectedId = null;
+  syncSelectionUI();
+}
+function syncSelectionUI() {
+  document.querySelectorAll(".player").forEach(el =>
+    el.classList.toggle("selected", el.dataset.id === state.selectedId));
+  document.querySelectorAll(".team").forEach(el =>
+    el.classList.toggle("can-place", !!state.selectedId));
+  const bar = $("#placebar");
+  if (state.selectedId && byId(state.selectedId)) {
+    $("#placeName").textContent = byId(state.selectedId).name;
+    bar.classList.add("show");
+  } else {
+    bar.classList.remove("show");
+  }
+}
+
+/* ---------------- Rendering ---------------- */
+const GRIP = `<span class="grip" aria-hidden="true"><svg width="8" height="13" viewBox="0 0 8 13" fill="currentColor"><circle cx="1.5" cy="1.5" r="1.4"/><circle cx="6.5" cy="1.5" r="1.4"/><circle cx="1.5" cy="6.5" r="1.4"/><circle cx="6.5" cy="6.5" r="1.4"/><circle cx="1.5" cy="11.5" r="1.4"/><circle cx="6.5" cy="11.5" r="1.4"/></svg></span>`;
+
+const initials = (name) =>
+  name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+
+function playerRow(p, inTeam) {
+  const hcpCls = p.hcp < 0 ? "hcp plus" : "hcp";
+  const lead = inTeam
+    ? `<span class="avatar" aria-hidden="true">${esc(initials(p.name))}</span>`
+    : GRIP;
+  const btn = inTeam
+    ? `<button class="icon-btn return" data-return="${p.id}" title="Send back to the field" aria-label="Send ${esc(p.name)} back to the field"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.5 2L1.5 5l3 3M1.5 5H8a2.5 2.5 0 010 5H6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+    : `<button class="icon-btn" data-remove="${p.id}" title="Remove from tournament" aria-label="Remove ${esc(p.name)} from the tournament"><svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1.5 1.5l8 8m0-8l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>`;
+  return `<div class="player${inTeam ? " tile" : ""}" draggable="true" data-id="${p.id}" role="listitem" tabindex="0"
+       aria-label="${esc(p.name)}, handicap ${fmtHcp(p.hcp)}">
+    ${lead}<span class="pname">${esc(p.name)}</span><span class="${hcpCls}">${fmtHcp(p.hcp)}</span>${btn}
+  </div>`;
+}
+
+function renderStats() {
+  const n = state.players.length;
+  const avg = n ? state.players.reduce((s, p) => s + p.hcp, 0) / n : 0;
+  $("#topstats").innerHTML = n
+    ? `<span><b>${n}</b> players</span><span class="dot">·</span>
+       <span><b>${teamCount()}</b> teams</span><span class="dot">·</span>
+       <span><b>${fmtHcp(avg)}</b> field avg</span>`
+    : `<span>No players yet</span>`;
+  $("#fieldCount").textContent = unassigned().length;
+  $("#teamsTitle").textContent = teamCount() ? `Teams (${teamCount()})` : "Teams";
+}
+
+function renderField() {
+  const list = unassigned();
+  $("#roster").innerHTML = list.length
+    ? list.map(p => playerRow(p, false)).join("")
+    : `<div class="roster-empty">${state.players.length
+        ? "Everyone's on a team. Drag a player here to unassign them."
+        : "No players yet. Use <b>Add player</b> to build your field."}</div>`;
+}
+
+function renderTeams() {
+  const n = teamCount();
+  const wrap = $("#teams");
+  if (!n) {
+    wrap.innerHTML = `<div class="teams-empty">Teams appear here automatically —<br>one for every four players in the field.</div>`;
+    return;
+  }
+  let html = "";
+  for (let t = 0; t < n; t++) {
+    const mem = membersOf(t);
+    const total = mem.reduce((s, p) => s + p.hcp, 0);
+    const slots =
+      mem.map(p => playerRow(p, true)).join("") +
+      Array.from({ length: TEAM_SIZE - mem.length },
+        () => `<div class="slot-empty">Drop a player here</div>`).join("");
+    html += `<article class="team" data-team="${t}">
+      <div class="team-head">
+        <h3>Team ${t + 1}</h3>
+        <span class="fill ${mem.length === TEAM_SIZE ? "full" : ""}">${mem.length}/${TEAM_SIZE}</span>
+      </div>
+      <div class="slots">${slots}</div>
+      <div class="team-total">
+        <span>Team handicap</span>
+        <b class="${total < 0 ? "plus" : ""}">${mem.length ? fmtHcp(total) : "—"}</b>
+      </div>
+    </article>`;
+  }
+  wrap.innerHTML = html;
+}
+
+function render() {
+  renderStats();
+  renderField();
+  renderTeams();
+  syncSelectionUI();
+  $("#undoBtn").disabled = undoStack.length === 0;
+}
+
+/* ---------------- Drag & drop ---------------- */
+document.addEventListener("dragstart", (e) => {
+  const row = e.target.closest?.(".player");
+  if (!row) return;
+  dragId = row.dataset.id;
+  e.dataTransfer.setData("text/plain", row.dataset.id);
+  e.dataTransfer.effectAllowed = "move";
+  requestAnimationFrame(() => row.classList.add("dragging"));
+});
+document.addEventListener("dragend", () => {
+  dragId = null;
+  document.querySelectorAll(".dragging").forEach(el => el.classList.remove("dragging"));
+  document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+  document.querySelectorAll(".swap-target").forEach(el => el.classList.remove("swap-target"));
+});
+
+function wireDropZone(el, onDrop) {
+  el.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    el.classList.add("drag-over");
+  });
+  el.addEventListener("dragleave", (e) => {
+    if (!el.contains(e.relatedTarget)) el.classList.remove("drag-over");
+  });
+  el.addEventListener("drop", (e) => {
+    e.preventDefault();
+    el.classList.remove("drag-over");
+    onDrop(e);
+  });
+}
+
+/* Teams grid: delegate per-card */
+const teamsEl = $("#teams");
+teamsEl.addEventListener("dragover", (e) => {
+  const card = e.target.closest(".team");
+  if (!card) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  document.querySelectorAll(".team.drag-over").forEach(c => { if (c !== card) c.classList.remove("drag-over"); });
+  card.classList.add("drag-over");
+  /* hovering another player's tile = switch, not add */
+  const tile = e.target.closest(".player.tile");
+  const dragged = dragId ? byId(dragId) : null;
+  const canSwap = !!(tile && dragged && tile.dataset.id !== dragId &&
+                     dragged.team !== Number(card.dataset.team));
+  document.querySelectorAll(".swap-target").forEach(t => {
+    if (t !== tile || !canSwap) t.classList.remove("swap-target");
+  });
+  if (canSwap) tile.classList.add("swap-target");
+});
+teamsEl.addEventListener("dragleave", (e) => {
+  const card = e.target.closest(".team");
+  if (card && !card.contains(e.relatedTarget)) {
+    card.classList.remove("drag-over");
+    card.querySelectorAll(".swap-target").forEach(t => t.classList.remove("swap-target"));
+  }
+});
+teamsEl.addEventListener("drop", (e) => {
+  const card = e.target.closest(".team");
+  if (!card) return;
+  e.preventDefault();
+  card.classList.remove("drag-over");
+  document.querySelectorAll(".swap-target").forEach(t => t.classList.remove("swap-target"));
+  const id = e.dataTransfer.getData("text/plain") || dragId;
+  if (!id) return;
+  const tile = e.target.closest(".player.tile");
+  const dragged = byId(id);
+  if (tile && dragged && tile.dataset.id !== id && dragged.team !== Number(card.dataset.team)) {
+    swapPlayers(id, tile.dataset.id);
+  } else {
+    assign(id, Number(card.dataset.team));
+  }
+});
+
+/* Field panel: drop = unassign */
+const fieldPanel = $("#fieldPanel");
+wireDropZone(fieldPanel, (e) => {
+  const id = e.dataTransfer.getData("text/plain");
+  if (id) unassign(id);
+});
+
+/* ---------------- Clicks (remove / return / tap-to-place) ---------------- */
+document.addEventListener("click", (e) => {
+  const removeBtn = e.target.closest("[data-remove]");
+  if (removeBtn) { removePlayer(removeBtn.dataset.remove); return; }
+
+  const returnBtn = e.target.closest("[data-return]");
+  if (returnBtn) { unassign(returnBtn.dataset.return); return; }
+
+  const row  = e.target.closest(".player");
+  const card = e.target.closest(".team");
+
+  if (state.selectedId) {
+    if (row && row.dataset.id === state.selectedId) { clearSelection(); return; }
+    if (card && row) {
+      const sel = byId(state.selectedId);
+      if (sel && sel.team === Number(card.dataset.team)) { selectPlayer(row.dataset.id); return; }
+      swapPlayers(state.selectedId, row.dataset.id); return;
+    }
+    if (card) { assign(state.selectedId, Number(card.dataset.team)); return; }
+    if (e.target.closest("#fieldPanel")) {
+      if (row) { selectPlayer(row.dataset.id); return; }   /* switch selection */
+      unassign(state.selectedId); return;                  /* tap empty field = unassign */
+    }
+    if (e.target.closest(".topbar")) return;               /* don't cancel on toolbar use */
+    clearSelection(); return;                              /* tap background = cancel */
+  }
+
+  if (row) selectPlayer(row.dataset.id);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { clearSelection(); closePopover(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && e.target.tagName !== "INPUT") {
+    e.preventDefault();
+    undo();
+  }
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("player")) {
+    e.preventDefault();
+    e.target.click();
+  }
+});
+
+$("#placeCancel").addEventListener("click", clearSelection);
+
+/* ---------------- Top-bar actions ---------------- */
+$("#undoBtn").addEventListener("click", undo);
+$("#autoBtn").addEventListener("click", autoBalance);
+$("#clearBtn").addEventListener("click", clearTeams);
+
+const popover = $("#addPopover");
+const addToggle = $("#addToggle");
+function openPopover() {
+  popover.classList.add("open");
+  addToggle.setAttribute("aria-expanded", "true");
+  $("#npName").focus();
+}
+function closePopover() {
+  popover.classList.remove("open");
+  addToggle.setAttribute("aria-expanded", "false");
+}
+addToggle.addEventListener("click", (e) => {
+  e.stopPropagation();
+  popover.classList.contains("open") ? closePopover() : openPopover();
+});
+popover.addEventListener("click", (e) => e.stopPropagation());
+document.addEventListener("click", (e) => {
+  if (popover.classList.contains("open") && !e.target.closest(".actions")) closePopover();
+});
+
+function submitNewPlayer() {
+  const nameEl = $("#npName"), hcpEl = $("#npHcp");
+  const name = nameEl.value.trim();
+  const hcp = parseFloat(hcpEl.value);
+  let ok = true;
+  nameEl.classList.toggle("field-error", !name);           if (!name) ok = false;
+  const badHcp = Number.isNaN(hcp) || hcp < -10 || hcp > 54;
+  hcpEl.classList.toggle("field-error", badHcp);           if (badHcp) ok = false;
+  if (!ok) { toast("Enter a name and a handicap between +10 and 54."); return; }
+  addPlayer(name, Math.round(hcp * 10) / 10);
+  nameEl.value = ""; hcpEl.value = "";
+  nameEl.focus();
+  toast(`${name} added to the field.`);
+}
+$("#addConfirm").addEventListener("click", submitNewPlayer);
+popover.addEventListener("keydown", (e) => { if (e.key === "Enter") submitNewPlayer(); });
+
+/* ---------------- Go ---------------- */
+render();
+})();
+</script>
+</body>
+</html>
